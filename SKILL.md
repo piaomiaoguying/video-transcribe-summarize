@@ -49,6 +49,8 @@ compatibility: 需要 ffmpeg/ffprobe；优先支持 Apple Silicon 上的 mlx-whi
 - 对“将推出”“预计”“我相信会有”等未来能力或主观预期，明确归因为演讲者观点或待验证信息，不得改写为当前已确认的产品能力。
 - 不要向用户暴露签名 URL、Cookie、API Key、令牌或本地环境中的敏感配置。
 
+安装 FFmpeg、MLX Whisper、本地模型和可选 mermaid-check-fix 的完整命令见 `README.md` 的「依赖」章节。
+
 ## 阶段 1：媒体预检
 
 1. 读取源文件，确认文件存在且可读。

@@ -32,6 +32,78 @@
 - 一个本地 MLX Whisper 模型目录（包含 `config.json` 和 `weights.npz`）
 - 可选：`mermaid-check-fix` skill，用于校验总结里的 Mermaid 图
 
+### 1. 安装 FFmpeg
+
+macOS（Homebrew）：
+
+```bash
+brew install ffmpeg
+ffmpeg -version
+ffprobe -version
+```
+
+Debian / Ubuntu：
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ffmpeg
+```
+
+`transcribe_local.py` 需要的是同时带 `ffmpeg` 和 `ffprobe` 的完整版本；只装了裁剪版可能无法解码某些容器或音频。
+
+### 2. 安装 Python 和 MLX Whisper
+
+当前固化的转录脚本依赖 Apple Silicon 的 MLX，不能只在 Intel Mac 或 Linux 上直接运行：
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -U pip
+python -m pip install mlx-whisper huggingface_hub
+python -c "import mlx.core as mx; assert mx.metal.is_available(); print('MLX ready')"
+```
+
+把 `.venv/bin/python` 作为 `CLAUDE_TRANSCRIBE_PYTHON`。
+
+### 3. 下载本地模型
+
+模型不会自动下载，需要你明确选择并占用本地磁盘：
+
+```bash
+source .venv/bin/activate
+python - <<'PY'
+import os
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    repo_id="mlx-community/whisper-base-mlx",
+    local_dir=os.path.expanduser("~/models/whisper-base-mlx"),
+)
+PY
+```
+
+模型目录必须包含 `config.json` 和 `weights.npz`。`base` 速度快、精度有限；可以按同样方式换成 `small`、`medium` 或 `large-v3` 的 `mlx-community` 模型，模型越大通常越准但越慢、越占磁盘。模型卡和许可证以 Hugging Face 页面为准。
+
+### 4. 可选：安装 mermaid-check-fix
+
+总结里需要 Mermaid 图表时：
+
+```bash
+git clone https://github.com/piaomiaoguying/mermaid-check-fix.git ~/.claude/skills/mermaid-check-fix
+npm install -g mermaid-validate
+```
+
+它负责校验图表，不参与视频转录。
+
+### 5. 验证依赖
+
+```bash
+"$CLAUDE_TRANSCRIBE_PYTHON" -c 'import mlx.core as mx, mlx_whisper; assert mx.metal.is_available()'
+test -f "$CLAUDE_TRANSCRIBE_MODEL/config.json" && test -f "$CLAUDE_TRANSCRIBE_MODEL/weights.npz"
+"$CLAUDE_TRANSCRIBE_FFMPEG" -version >/dev/null
+"$CLAUDE_TRANSCRIBE_FFPROBE" -version >/dev/null
+```
+
 本仓库不自带模型，也不会在模型缺失时静默联网下载。模型下载、安装依赖和选择其他转录后端，都需要用户明确同意。
 
 ## 环境变量
